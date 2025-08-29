@@ -1,0 +1,82 @@
+blocklists:
+  # Ad blocking lists
+  - name: "EasyList"
+    url: "https://easylist.to/easylist/easylist.txt"
+    type: "adblock"
+    enabled: false
+    description: "Primary ad blocking filter list"
+
+  - name: "EasyPrivacy"
+    url: "https://easylist.to/easylist/easyprivacy.txt"
+    type: "adblock"
+    enabled: false
+    description: "Privacy protection filter list"
+
+  # Hosts-based lists
+  - name: "StevenBlack Unified"
+    url: "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+    type: "hosts"
+    enabled: true
+    description: "Unified hosts file with ads and malware"
+
+  - name: "Malware Domain List"
+    url: "https://www.malwaredomainlist.com/hostslist/hosts.txt"
+    type: "hosts"
+    enabled: false
+    description: "Malware domain hosts list"
+
+  # Domain lists
+  - name: "Disconnect Malvertising"
+    url: "https://s3.amazonaws.com/lists.disconnect.me/simple_malvertising.txt"
+    type: "domains"
+    enabled: false
+    description: "Malvertising domain list"
+
+  - name: "OISD Big"
+    url: "https://big.oisd.nl/domainswild"
+    type: "domains"
+    enabled: true
+    description: "Comprehensive domain blocking list"
+
+  # Custom/manual lists
+  - name: "Custom Block List"
+    url: "custom_domains.txt"
+    type: "local"
+    enabled: false
+    description: "Local custom domain list"
+
+# Output configuration
+output:
+  filename: "unifi_blocklist.txt"
+  # Set header to empty string since Unifi doesn't support comments
+  header: ""
+
+# Processing options
+processing:
+  # Remove duplicates
+  deduplicate: true
+
+  # Sort output alphabetically
+  sort: true
+
+  # Validate domains (basic format check)
+  validate: true
+
+  # Convert IDN domains to ASCII
+  convert_idn: true
+
+  # Whitelist domains (never block these)
+  whitelist:
+    - ""
+    - "localhost"
+
+  # Additional blacklist domains
+  blacklist:
+    - ""
+
+# Download settings
+download:
+  timeout: 30
+  user_agent: "UnifiBlocklistManager/1.0"
+  retry_count: 3
+  retry_delay: 5

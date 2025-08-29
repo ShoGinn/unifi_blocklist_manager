@@ -1,0 +1,46 @@
+[project]
+dependencies = ["pyyaml>=6.0.2", "requests>=2.32.5", "tldextract>=5.3.0"]
+description = "Download and convert blocklists for Unifi Cyberprotect"
+license = { text = "MIT" }
+name = "unifi-blocklist-manager"
+readme = "README.md"
+requires-python = ">=3.13"
+version = "0.1.0"
+[project.scripts]
+unifi-blocklist = "blocklist_manager:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.17.1",
+    "pytest-cov>=6.2.1",
+    "pytest>=8.4.1",
+    "ruff>=0.12.11",
+    "types-pyyaml>=6.0.12.20250822",
+    "types-requests>=2.32.4.20250809",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+
+[tool.ruff.lint]
+ignore = []
+select = [
+    "B",  # flake8-bugbear
+    "C4", # flake8-comprehensions
+    "E",  # pycodestyle errors
+    "F",  # pyflakes
+    "I",  # isort
+    "UP", # pyupgrade
+    "W",  # pycodestyle warnings
+]
+
+[tool.ruff.format]
+indent-style = "space"
+quote-style = "double"
+
+[tool.mypy]
+disallow_untyped_defs = true
+python_version = "3.13"
+warn_return_any = true
+warn_unused_configs = true

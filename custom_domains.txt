@@ -1,0 +1,31 @@
+# Custom Domain Blocklist
+# Add your custom domains to block here (one per line)
+# Lines starting with # are comments and will be ignored
+
+# Social media trackers
+facebook.com
+instagram.com
+twitter.com
+tiktok.com
+
+# Ad networks
+doubleclick.net
+googlesyndication.com
+googleadservices.com
+amazon-adsystem.com
+
+# Analytics
+google-analytics.com
+googletagmanager.com
+hotjar.com
+mixpanel.com
+
+# Cryptocurrency mining
+coinhive.com
+jsecoin.com
+authedmine.com
+
+# Suspicious domains (examples)
+# malicious-example.com
+# phishing-site.net
+# spam-domain.org
