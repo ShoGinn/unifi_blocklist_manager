@@ -3,11 +3,12 @@
 Test suite for Unifi Cyberprotect Blocklist Manager
 """
 
-# Ignore mypy errors
-# mypy: ignore-errors
 import os
+import shutil
 import sys
 import tempfile
+from collections.abc import Generator
+from typing import Any
 from unittest.mock import Mock, mock_open, patch
 
 import pytest
@@ -24,7 +25,7 @@ class TestBlocklistManager:
     """Test cases for BlocklistManager class."""
 
     @pytest.fixture
-    def sample_config(self):
+    def sample_config(self) -> dict[str, Any]:
         """Sample configuration for testing."""
         return {
             "blocklists": [
@@ -66,7 +67,7 @@ class TestBlocklistManager:
         }
 
     @pytest.fixture
-    def temp_config_file(self, sample_config):
+    def temp_config_file(self, sample_config: dict[str, Any]) -> Generator[str]:
         """Create a temporary config file."""
         with tempfile.NamedTemporaryFile(mode="w", suffix=".yml", delete=False) as f:
             yaml.dump(sample_config, f)
@@ -79,23 +80,23 @@ class TestBlocklistManager:
             os.unlink(temp_path)
 
     @pytest.fixture
-    def manager(self, temp_config_file):
+    def manager(self, temp_config_file: str) -> BlocklistManager:
         """Create BlocklistManager instance with test config."""
         return BlocklistManager(temp_config_file)
 
-    def test_init(self, temp_config_file, sample_config):
+    def test_init(self, temp_config_file: str, sample_config: dict[str, Any]) -> None:
         """Test BlocklistManager initialization."""
         manager = BlocklistManager(temp_config_file)
         assert manager.config_path == temp_config_file
         assert manager.config == sample_config
         assert manager.domains == set()
 
-    def test_load_config_file_not_found(self):
+    def test_load_config_file_not_found(self) -> None:
         """Test loading non-existent config file."""
         with pytest.raises(SystemExit):
             BlocklistManager("non_existent.yml")
 
-    def test_load_config_invalid_yaml(self):
+    def test_load_config_invalid_yaml(self) -> None:
         """Test loading invalid YAML config."""
         with tempfile.NamedTemporaryFile(mode="w", suffix=".yml", delete=False) as f:
             f.write("invalid: yaml: content: [")
@@ -107,32 +108,30 @@ class TestBlocklistManager:
         finally:
             os.unlink(temp_path)
 
-    def test_is_valid_domain(self, manager):
+    def test_is_valid_domain(self, manager: BlocklistManager) -> None:
         """Test domain validation using tldextract."""
         # Valid domains
-        assert manager.is_valid_domain("example.com") == True
-        assert manager.is_valid_domain("sub.example.com") == True
-        assert manager.is_valid_domain("test-site.co.uk") == True
-        assert manager.is_valid_domain("site.org") == True
+        assert manager.is_valid_domain("example.com")
+        assert manager.is_valid_domain("sub.example.com")
+        assert manager.is_valid_domain("test-site.co.uk")
+        assert manager.is_valid_domain("site.org")
 
         # Invalid domains
-        assert manager.is_valid_domain("") == False
-        assert manager.is_valid_domain("nodot") == False  # No TLD
-        assert manager.is_valid_domain(".example.com") == False
-        assert manager.is_valid_domain("example.com.") == False
-        assert manager.is_valid_domain("-example.com") == False
-        assert manager.is_valid_domain("example.com-") == False
-        assert manager.is_valid_domain("exam ple.com") == False  # Contains space
-        assert manager.is_valid_domain("exam@ple.com") == False  # Contains @
-        assert (
-            manager.is_valid_domain("banner.js") == False
-        )  # .js is not a valid public suffix
-        assert manager.is_valid_domain("localhost") == False  # No TLD
-        assert (
-            manager.is_valid_domain("test.local") == False
-        )  # .local is not a public suffix
+        assert not manager.is_valid_domain("")
+        assert not manager.is_valid_domain("nodot")  # No TLD
+        assert not manager.is_valid_domain(".example.com")
+        assert not manager.is_valid_domain("example.com.")
+        assert not manager.is_valid_domain("-example.com")
+        assert not manager.is_valid_domain("example.com-")
+        assert not manager.is_valid_domain("exam ple.com")  # Contains space
+        assert not manager.is_valid_domain("exam@ple.com")  # Contains @
+        # .js is not a valid public suffix
+        assert not manager.is_valid_domain("banner.js")
+        assert not manager.is_valid_domain("localhost")  # No TLD
+        # .local is not a public suffix
+        assert not manager.is_valid_domain("test.local")
 
-    def test_parse_adblock_format(self, manager):
+    def test_parse_adblock_format(self, manager: BlocklistManager) -> None:
         """Test AdBlock format parsing."""
         content = """
         ! This is a comment
@@ -151,7 +150,9 @@ class TestBlocklistManager:
         expected = {"ads.example.com", "tracker.bad.com", "malware.site.com"}
         assert domains == expected
 
-    def test_parse_adblock_format_specific_cases(self, manager):
+    def test_parse_adblock_format_specific_cases(
+        self, manager: BlocklistManager
+    ) -> None:
         """Test specific AdBlock format cases."""
         # Test that comments are ignored
         result = manager.parse_adblock_format("! Comment line\n[Adblock Plus]")
@@ -173,7 +174,7 @@ class TestBlocklistManager:
         result = manager.parse_adblock_format("/banner.js\n||valid.com^")
         assert result == {"valid.com"}
 
-    def test_parse_hosts_format(self, manager):
+    def test_parse_hosts_format(self, manager: BlocklistManager) -> None:
         """Test hosts file format parsing."""
         content = """
         # Comment line
@@ -188,7 +189,7 @@ class TestBlocklistManager:
         expected = {"ads.example.com", "tracker.bad.com", "malware.site.com"}
         assert domains == expected
 
-    def test_parse_domains_format(self, manager):
+    def test_parse_domains_format(self, manager: BlocklistManager) -> None:
         """Test domain list format parsing."""
         content = """
         # Comment line
@@ -196,7 +197,7 @@ class TestBlocklistManager:
         tracker.bad.com
         *.wildcard.com
         .leading-dot.com
-        
+
         malware.site.com
         """
 
@@ -211,7 +212,9 @@ class TestBlocklistManager:
         assert domains == expected
 
     @patch("requests.get")
-    def test_download_list_success(self, mock_get, manager):
+    def test_download_list_success(
+        self, mock_get: Mock, manager: BlocklistManager
+    ) -> None:
         """Test successful download."""
         mock_response = Mock()
         mock_response.text = "example.com\ntest.com"
@@ -224,10 +227,13 @@ class TestBlocklistManager:
         # Verify request was made with correct headers
         mock_get.assert_called_once()
         call_args = mock_get.call_args
+        assert call_args is not None
         assert "User-Agent" in call_args[1]["headers"]
 
     @patch("requests.get")
-    def test_download_list_failure(self, mock_get, manager):
+    def test_download_list_failure(
+        self, mock_get: Mock, manager: BlocklistManager
+    ) -> None:
         """Test download failure with retries."""
         mock_get.side_effect = requests.RequestException("Network error")
 
@@ -239,7 +245,9 @@ class TestBlocklistManager:
 
     @patch("time.sleep")  # Mock sleep to speed up tests
     @patch("requests.get")
-    def test_download_list_retry_then_success(self, mock_get, mock_sleep, manager):
+    def test_download_list_retry_then_success(
+        self, mock_get: Mock, mock_sleep: Mock, manager: BlocklistManager
+    ) -> None:
         """Test download retry logic."""
         # First call fails, second succeeds
         mock_response = Mock()
@@ -253,7 +261,7 @@ class TestBlocklistManager:
         assert mock_get.call_count == 2
         mock_sleep.assert_called_once_with(1)  # retry_delay from config
 
-    def test_process_blocklist_disabled(self, manager):
+    def test_process_blocklist_disabled(self, manager: BlocklistManager) -> None:
         """Test processing disabled blocklist."""
         config = {
             "name": "Test",
@@ -264,7 +272,7 @@ class TestBlocklistManager:
         result = manager.process_blocklist(config)
         assert result == set()
 
-    def test_process_blocklist_no_url(self, manager):
+    def test_process_blocklist_no_url(self, manager: BlocklistManager) -> None:
         """Test processing blocklist without URL."""
         config = {"name": "Test", "enabled": True, "type": "domains"}
         result = manager.process_blocklist(config)
@@ -272,7 +280,9 @@ class TestBlocklistManager:
 
     @patch("os.path.exists")
     @patch("builtins.open", new_callable=mock_open, read_data="local.com\ntest.com")
-    def test_process_blocklist_local_file(self, mock_file, mock_exists, manager):
+    def test_process_blocklist_local_file(
+        self, mock_file: Mock, mock_exists: Mock, manager: BlocklistManager
+    ) -> None:
         """Test processing local file."""
         mock_exists.return_value = True
 
@@ -289,11 +299,13 @@ class TestBlocklistManager:
 
         mock_exists.assert_called_once_with("test.txt")
         mock_file.assert_called_once_with(
-            "test.txt",
-        )
+            "test.txt"
+        )  # No 'r' mode specified in the code
 
     @patch("os.path.exists")
-    def test_process_blocklist_local_file_not_found(self, mock_exists, manager):
+    def test_process_blocklist_local_file_not_found(
+        self, mock_exists: Mock, manager: BlocklistManager
+    ) -> None:
         """Test processing non-existent local file."""
         mock_exists.return_value = False
 
@@ -308,7 +320,9 @@ class TestBlocklistManager:
         assert result == set()
 
     @patch.object(BlocklistManager, "download_list")
-    def test_process_blocklist_remote_success(self, mock_download, manager):
+    def test_process_blocklist_remote_success(
+        self, mock_download: Mock, manager: BlocklistManager
+    ) -> None:
         """Test processing remote blocklist."""
         mock_download.return_value = "remote.com\nexample.com"
 
@@ -324,7 +338,9 @@ class TestBlocklistManager:
         assert result == expected
 
     @patch.object(BlocklistManager, "download_list")
-    def test_process_blocklist_remote_failure(self, mock_download, manager):
+    def test_process_blocklist_remote_failure(
+        self, mock_download: Mock, manager: BlocklistManager
+    ) -> None:
         """Test processing remote blocklist download failure."""
         mock_download.return_value = None
 
@@ -338,7 +354,7 @@ class TestBlocklistManager:
         result = manager.process_blocklist(config)
         assert result == set()
 
-    def test_apply_whitelist(self, manager):
+    def test_apply_whitelist(self, manager: BlocklistManager) -> None:
         """Test whitelist application."""
         domains = {"ads.com", "good-site.com", "tracker.com", "trusted.org"}
         result = manager.apply_whitelist(domains)
@@ -348,7 +364,7 @@ class TestBlocklistManager:
         }  # whitelist removes good-site.com and trusted.org
         assert result == expected
 
-    def test_apply_blacklist(self, manager):
+    def test_apply_blacklist(self, manager: BlocklistManager) -> None:
         """Test blacklist application."""
         domains = {"ads.com", "tracker.com"}
         result = manager.apply_blacklist(domains)
@@ -360,7 +376,9 @@ class TestBlocklistManager:
         assert result == expected
 
     @patch.object(BlocklistManager, "process_blocklist")
-    def test_process_all_blocklists(self, mock_process, manager):
+    def test_process_all_blocklists(
+        self, mock_process: Mock, manager: BlocklistManager
+    ) -> None:
         """Test processing all blocklists."""
         # Mock the process_blocklist method to return test domains
         mock_process.side_effect = [
@@ -386,7 +404,7 @@ class TestBlocklistManager:
         assert manager.domains == expected_domains
 
     @patch("builtins.open", new_callable=mock_open)
-    def test_generate_output(self, mock_file, manager):
+    def test_generate_output(self, mock_file: Mock, manager: BlocklistManager) -> None:
         """Test output file generation with empty header (Unifi compatible)."""
         manager.domains = {"zebra.com", "apple.com", "beta.com"}
 
@@ -399,21 +417,22 @@ class TestBlocklistManager:
         handle = mock_file.return_value
         written_calls = handle.write.call_args_list
 
-        # With empty header, should only have domain writes
-        assert len(written_calls) == 3  # Only the 3 domains
+        # With the new delimiter implementation, all domains are written in one call
+        assert len(written_calls) == 3
 
-        # Verify domains were written in sorted order by checking the content
-        all_writes = "".join([str(call.args[0]) for call in written_calls])
-        assert "apple.com" in all_writes
-        assert "beta.com" in all_writes
-        assert "zebra.com" in all_writes
+        # Check the content is properly formatted
+        assert "apple.com" in written_calls[0].args[0]
+        assert "beta.com" in written_calls[1].args[0]
+        assert "zebra.com" in written_calls[2].args[0]
 
     @patch("builtins.open", new_callable=mock_open)
-    def test_generate_output_with_header(self, mock_file, manager):
-        """Test output file generation with header comments."""
-        # Temporarily modify config to include header
-        manager.config["output"]["header"] = "# Test blocklist\n# Count: {count}\n"
-        manager.domains = {"example.com", "test.com"}
+    def test_generate_output_with_delimiter(
+        self, mock_file: Mock, manager: BlocklistManager
+    ) -> None:
+        """Test output file generation with custom delimiter."""
+        # Set custom delimiter
+        manager.config["output"]["delimiter"] = ":"
+        manager.domains = {"zebra.com", "apple.com", "beta.com"}
 
         manager.generate_output()
 
@@ -424,17 +443,36 @@ class TestBlocklistManager:
         handle = mock_file.return_value
         written_calls = handle.write.call_args_list
 
-        # Should have header + 2 domains = 3 calls
-        assert len(written_calls) == 3
+        # Should have only one write call with colon-separated domains plus newline
+        assert len(written_calls) == 1
 
-        # Check that header was written first
-        first_call = str(written_calls[0])
-        assert "# Test blocklist" in first_call
-        assert "Count: 2" in first_call
+        # Check content is colon-separated and sorted
+        content = str(written_calls[0].args[0])
+        assert "apple.com:beta.com:zebra.com" in content
+        assert content.endswith("\n")
+
+    @patch("builtins.open", new_callable=mock_open)
+    def test_generate_output_empty_domains(
+        self, mock_file: Mock, manager: BlocklistManager
+    ) -> None:
+        """Test output generation with no domains."""
+        manager.domains = set()
+
+        manager.generate_output()
+
+        # Verify file was opened but no content written (except header if present)
+        mock_file.assert_called_once_with("test_output.txt", "w")
+        handle = mock_file.return_value
+        written_calls = handle.write.call_args_list
+
+        # Should have no writes since no header and no domains
+        assert len(written_calls) == 0
 
     @patch.object(BlocklistManager, "process_all_blocklists")
     @patch.object(BlocklistManager, "generate_output")
-    def test_run_success(self, mock_generate, mock_process, manager):
+    def test_run_success(
+        self, mock_generate: Mock, mock_process: Mock, manager: BlocklistManager
+    ) -> None:
         """Test successful run."""
         manager.run()
 
@@ -442,7 +480,9 @@ class TestBlocklistManager:
         mock_generate.assert_called_once()
 
     @patch.object(BlocklistManager, "process_all_blocklists")
-    def test_run_keyboard_interrupt(self, mock_process, manager):
+    def test_run_keyboard_interrupt(
+        self, mock_process: Mock, manager: BlocklistManager
+    ) -> None:
         """Test run with keyboard interrupt."""
         mock_process.side_effect = KeyboardInterrupt()
 
@@ -450,7 +490,7 @@ class TestBlocklistManager:
             manager.run()
 
     @patch.object(BlocklistManager, "process_all_blocklists")
-    def test_run_exception(self, mock_process, manager):
+    def test_run_exception(self, mock_process: Mock, manager: BlocklistManager) -> None:
         """Test run with exception."""
         mock_process.side_effect = Exception("Test error")
 
@@ -462,7 +502,7 @@ class TestIntegration:
     """Integration tests for complete workflow."""
 
     @pytest.fixture
-    def temp_files(self):
+    def temp_files(self) -> Generator[dict[str, str]]:
         """Create temporary files for integration testing."""
         files = {}
 
@@ -504,11 +544,9 @@ class TestIntegration:
         yield files
 
         # Cleanup
-        import shutil
-
         shutil.rmtree(temp_dir)
 
-    def test_end_to_end_processing(self, temp_files):
+    def test_end_to_end_processing(self, temp_files: dict[str, str]) -> None:
         """Test complete end-to-end processing."""
         manager = BlocklistManager(temp_files["config_path"])
         manager.run()

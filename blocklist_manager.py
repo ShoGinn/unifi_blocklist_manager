@@ -270,10 +270,11 @@ class BlocklistManager:
         print(f"Final domain count: {len(self.domains)}")
 
     def generate_output(self) -> None:
-        """Generate the Unifi-compatible blocklist file."""
+        """Generate the Unifi-compatible blocklist file, supporting custom delimiter."""
         output_config = self.config.get("output", {})
         filename = output_config.get("filename", "unifi_blocklist.txt")
         header_template = output_config.get("header", "")
+        delimiter = output_config.get("delimiter", "\n")  # Default to newline
 
         processing_config = self.config.get("processing", {})
         should_sort = processing_config.get("sort", True)
@@ -295,9 +296,19 @@ class BlocklistManager:
                 )
                 f.write(header)
 
-            # Write domains (one per line)
-            for domain in domain_list:
-                f.write(f"{domain}\n")
+            # Write domains using the chosen delimiter
+            if domain_list:  # Only write if we have domains
+                if delimiter == "\n":
+                    # For newline delimiter, write each domain on its own line
+                    # This ensures proper line counting for validation
+                    for domain in domain_list:
+                        f.write(f"{domain}\n")
+                else:
+                    # For other delimiters, use join and add newline if needed
+                    content = delimiter.join(domain_list)
+                    if not delimiter.endswith("\n"):
+                        content += "\n"
+                    f.write(content)
 
         print(f"Successfully generated blocklist with {len(domain_list)} domains")
 

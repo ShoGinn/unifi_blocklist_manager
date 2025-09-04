@@ -50,6 +50,7 @@ output:
   filename: "unifi_blocklist.txt"
   # Set header to empty string since Unifi doesn't support comments
   header: ""
+  delimiter: ";"
 
 # Processing options
 processing:
